@@ -1,0 +1,49 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch: # Ezzel bármikor kézzel, egy gombnyomással is elindíthatod
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Forráskód letöltése (Checkout)
+        uses: actions/checkout@v4
+
+      - name: 2. Java 17 (JDK) beállítása
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 3. Android SDK és Build Tools beállítása
+        uses: android-actions/setup-android@v3
+
+      - name: 4. Debug Keystore létrehozása (az APK aláírásához)
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkey -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: 5. Gradle telepítése és APK lefordítása (assembleDebug)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12'
+      - run: gradle assembleDebug --no-daemon
+
+      - name: 6. Elkészült APK feltöltése a letölthető fájlok közé
+        uses: actions/upload-artifact@v4
+        with:
+          name: 4K-Neural-Restorer-Pro-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
